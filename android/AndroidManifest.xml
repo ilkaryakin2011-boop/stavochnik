@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.esportsarena.phone"
+    android:versionCode="8" android:versionName="0.1.7">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <application android:label="Esports Arena" android:theme="@style/ArenaTheme" android:icon="@drawable/launcher"
+        android:allowBackup="false" android:usesCleartextTraffic="false">
+        <activity android:name=".ArenaActivity" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <service android:name=".SyncJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+        <receiver android:name=".ScoreWidget" android:exported="false" android:label="Esports Arena · 3 × 2">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/score_widget"/>
+        </receiver>
+        <receiver android:name=".ScoreWidget$Small" android:exported="false" android:label="Esports Arena · 2 × 1">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/small_widget"/>
+        </receiver>
+        <receiver android:name=".ScoreWidget$Large" android:exported="false" android:label="Esports Arena · 4 × 3">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/large_widget"/>
+        </receiver>
+    </application>
+</manifest>

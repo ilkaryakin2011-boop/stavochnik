@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+ android:background="@drawable/widget_background" android:gravity="top" android:paddingHorizontal="13dp" android:paddingVertical="10dp">
+ <TextView android:id="@+id/heading" android:layout_width="match_parent" android:layout_height="wrap_content"
+ android:text="Esports Arena" android:fontFamily="@font/inter" android:maxLines="1" android:ellipsize="end"
+ android:textColor="@color/arena_muted" android:textSize="12sp" android:layout_marginBottom="5dp"/>
+ <TextView android:id="@+id/score" android:layout_width="match_parent" android:layout_height="wrap_content"
+ android:textColor="@color/arena_fg" android:fontFamily="@font/inter" android:textSize="15sp" android:lineSpacingExtra="4dp" android:textStyle="bold"
+ android:maxLines="2" android:ellipsize="end"/>
+</LinearLayout>

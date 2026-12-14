@@ -1,0 +1,11 @@
+<resources>
+    <style name="ArenaBase" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:windowBackground">@color/arena_bg</item>
+        <item name="android:colorAccent">@color/arena_fg</item>
+        <item name="android:statusBarColor">@color/arena_bg</item>
+        <item name="android:navigationBarColor">@color/arena_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="ArenaTheme" parent="ArenaBase"/>
+</resources>

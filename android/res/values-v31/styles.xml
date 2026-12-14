@@ -1,0 +1,6 @@
+<resources>
+    <style name="ArenaTheme" parent="ArenaBase">
+        <item name="android:windowSplashScreenBackground">@color/arena_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launcher_mark</item>
+    </style>
+</resources>
