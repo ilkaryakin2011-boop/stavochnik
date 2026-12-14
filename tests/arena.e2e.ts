@@ -21,7 +21,7 @@ test('Противостояние считает прогнозы из чата
   const profile = root.profiles.real;
   const starts = '2026-01-08T09:00:00.000Z';
   const entered = '2026-01-08T12:00:00.000Z';
-  saveMatchResult(profile, { game: 'Dota 2', tournament: 'Турнир', teams: ['1w Team', 'Team Liquid'], starts, format: 3 }, { score: [1, 2] }, entered);
+  saveMatchResult(profile, { game: 'Dota 2', tournament: 'Турнир', teams: ['Quartz Otters', 'Nebula Badgers'], starts, format: 3 }, { score: [1, 2] }, entered);
   const [match] = profile.matches;
   match.chatPicks = { date: entered, human: match.teams[0].id, ai: match.teams[1].id };
   await page.addInitScript(root => {
@@ -35,17 +35,17 @@ test('Противостояние считает прогнозы из чата
   await expect(page.getByText('1 из 1 верных')).toBeVisible();
   const stakes = page.locator('.duel-stakes');
   await expect(stakes.getByRole('list').getByText('Итог неполный', { exact: true })).toBeVisible();
-  await expect(stakes.getByText('ИИ · Team Liquid', { exact: false })).toBeHidden();
+  await expect(stakes.getByText('ИИ · Nebula Badgers', { exact: false })).toBeHidden();
   await stakes.getByText('По матчам', { exact: true }).click();
   await expect(stakes.locator('.archive-item summary')).toContainText('1 : 2');
   await stakes.locator('.archive-item summary').click();
-  await expect(stakes.getByText('Победитель · Team Liquid')).toBeVisible();
-  await expect(stakes.getByText(/Ты · 1w Team · [−-]500/)).toBeVisible();
-  await expect(stakes.getByText('ИИ · Team Liquid · нет коэффициента до драфта')).toBeVisible();
+  await expect(stakes.getByText('Победитель · Nebula Badgers')).toBeVisible();
+  await expect(stakes.getByText(/Ты · Quartz Otters · [−-]500/)).toBeVisible();
+  await expect(stakes.getByText('ИИ · Nebula Badgers · нет коэффициента до драфта')).toBeVisible();
   await page.getByRole('button', { name: 'Внести коэффициенты' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('1w Team').fill('2,5');
-  await dialog.getByLabel('Team Liquid').fill('1,6');
+  await dialog.getByLabel('Quartz Otters').fill('2,5');
+  await dialog.getByLabel('Nebula Badgers').fill('1,6');
   await dialog.getByLabel('Букмекер').fill('Тестовый источник');
   await dialog.getByLabel('Ссылка на источник').fill('https://example.com/line');
   const local = (iso: string) => page.evaluate(iso => {

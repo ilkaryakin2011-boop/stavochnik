@@ -33,7 +33,7 @@ where.exe rc
 rustc -V
 cargo -V
 npm ci
-npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis --ci
+powershell.exe -NoProfile -File scripts/windows-release.ps1
 Get-ChildItem 'src-tauri\target\x86_64-pc-windows-msvc\release\bundle\nsis' -Filter '*setup.exe'
 ```
 
