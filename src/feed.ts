@@ -106,7 +106,7 @@ export async function analysisContext(m:Match,card?:NonNullable<ReturnType<typeo
   .map(h=>({hero:h.localized_name,proGames:h.pro_pick,wins:h.pro_win,bans:h.pro_ban})):[];
  return {...context,openDota:{latestKnownPatch:patch,heroStats:heroes}};
 }
-export async function apiAnswer(model:string,context:unknown){
+async function paidResponse(model:string,context:unknown):Promise<unknown>{
  await update(root=>{
   if(root.mode!=='real'||!root.settings.apiEnabled||model!==root.settings.model||root.settings.disableAI)throw Error('Платный режим отключён');
   const p=root.profiles.real,tz=root.settings.timezone,date=now();
@@ -121,7 +121,16 @@ export async function apiAnswer(model:string,context:unknown){
   p.apiUsage=[...(p.apiUsage??[]),{model,date:now(),input,output}].slice(-2000);
  });
  if(r.status!=='completed'||!r.text)throw Error('API не завершил ответ. Проверьте модель и лимит токенов.');
- return answer.parse(JSON.parse(r.text));
+ return JSON.parse(r.text);
+}
+export async function apiAnswer(model:string,context:unknown){
+ return answer.parse(await paidResponse(model,context));
+}
+export async function rosterComment(model:string,context:unknown){
+ const result=await paidResponse(model,context);
+ if(!result||typeof result!=='object'||!('reason' in result)||typeof result.reason!=='string'||!result.reason.trim()||result.reason.length>800)
+   throw Error('API вернул пустой или слишком длинный комментарий');
+ return result.reason.trim();
 }
 export async function codexAnswer(context:unknown){
  const raw=await invoke<string>('map_analysis',{context});

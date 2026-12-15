@@ -1,13 +1,13 @@
 {
   "name": "esports-arena",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "vitest run tests/domain.test.ts tests/maps.test.ts tests/feed.test.ts",
+    "test": "vitest run tests/domain.test.ts tests/maps.test.ts tests/feed.test.ts tests/roster.test.ts",
     "test:e2e": "vite build --config vite.phone.config.ts && playwright test",
     "tauri": "tauri"
   },

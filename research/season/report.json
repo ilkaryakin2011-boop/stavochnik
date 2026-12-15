@@ -1,0 +1,312 @@
+{
+  "start_utc": "2022-07-01T00:00:00+00:00",
+  "end_exclusive_utc": "2023-07-01T00:00:00+00:00",
+  "games": {
+    "cs": {
+      "training": {
+        "series": 61256,
+        "maps": 108966,
+        "first_start_utc": 1347562800,
+        "two_complete_lineups": 60513,
+        "epochs": 2,
+        "validation_series": 1559,
+        "validation_log_loss": 0.6473181843757629,
+        "last_training_result_utc": 1656618000
+      },
+      "predicted": 13499,
+      "two_complete_lineups": 6402,
+      "archive_audit": {
+        "missing_winner": 64
+      },
+      "forecast_sha256": "674c3689e52de3318ff9d05f00a352072b2359bcce175b418a23544a21858c6f",
+      "verified": 13435,
+      "correct": 7818,
+      "unresolved": 64,
+      "accuracy": 0.5819129140305173,
+      "complete_lineups_verified": 6401,
+      "complete_lineups_correct": 3953,
+      "even_predictions": 1848,
+      "first_ten": [
+        {
+          "utc": "2022-07-01T08:00:00+00:00",
+          "series_id": "15410",
+          "teams": [
+            "EC Kyiv",
+            "Into the Breach"
+          ],
+          "pick": "Into the Breach",
+          "confidence": 0.5185600221157074,
+          "winner": "EC Kyiv",
+          "hit": 0
+        },
+        {
+          "utc": "2022-07-01T08:30:00+00:00",
+          "series_id": "15647",
+          "teams": [
+            "Mindfreak",
+            "Nigma Galaxy"
+          ],
+          "pick": "Nigma Galaxy",
+          "confidence": 0.9158395752310753,
+          "winner": "Nigma Galaxy",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T08:30:00+00:00",
+          "series_id": "15786",
+          "teams": [
+            "MIBR",
+            "Rare Atom"
+          ],
+          "pick": "Rare Atom",
+          "confidence": 0.6673208177089691,
+          "winner": "MIBR",
+          "hit": 0
+        },
+        {
+          "utc": "2022-07-01T10:03:18+00:00",
+          "series_id": "15648",
+          "teams": [
+            "BIG EQUIPA",
+            "NAVI Javelins"
+          ],
+          "pick": "BIG EQUIPA",
+          "confidence": 0.7527644038200378,
+          "winner": "BIG EQUIPA",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T10:30:00+00:00",
+          "series_id": "15787",
+          "teams": [
+            "HUMMER",
+            "Movistar Riders"
+          ],
+          "pick": "Movistar Riders",
+          "confidence": 0.7411814332008362,
+          "winner": "Movistar Riders",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T11:45:00+00:00",
+          "series_id": "15411",
+          "teams": [
+            "BLUEJAYS",
+            "Tricked"
+          ],
+          "pick": "Tricked",
+          "confidence": 0.5456035733222961,
+          "winner": "BLUEJAYS",
+          "hit": 0
+        },
+        {
+          "utc": "2022-07-01T11:50:00+00:00",
+          "series_id": "15649",
+          "teams": [
+            "FURIA fe",
+            "MIBR fe"
+          ],
+          "pick": "FURIA fe",
+          "confidence": 0.8978888392448425,
+          "winner": "FURIA fe",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T11:50:00+00:00",
+          "series_id": "15782",
+          "teams": [
+            "00NATION",
+            "Outsiders"
+          ],
+          "pick": "Outsiders",
+          "confidence": 0.7507424652576447,
+          "winner": "Outsiders",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T11:58:21+00:00",
+          "series_id": "15820",
+          "teams": [
+            "Eternal Fire",
+            "ex-MAD Lions"
+          ],
+          "pick": "ex-MAD Lions",
+          "confidence": 0.5865452587604523,
+          "winner": "ex-MAD Lions",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T13:30:00+00:00",
+          "series_id": "15650",
+          "teams": [
+            "CLG Red",
+            "GODSENT Female"
+          ],
+          "pick": "CLG Red",
+          "confidence": 0.9137604832649231,
+          "winner": "CLG Red",
+          "hit": 1
+        }
+      ]
+    },
+    "dota": {
+      "training": {
+        "series": 47452,
+        "maps": 79101,
+        "first_start_utc": 1451755182,
+        "two_complete_lineups": 13312,
+        "epochs": 2,
+        "validation_series": 3434,
+        "validation_log_loss": 0.6722678542137146,
+        "last_training_result_utc": 1656623485
+      },
+      "predicted": 14402,
+      "two_complete_lineups": 14402,
+      "archive_audit": {
+        "anonymous_teams_scored_by_roster": 511
+      },
+      "forecast_sha256": "7b0979048be124b9aed2655276bc98dcda2597f5e7e8813ad94a780d73221619",
+      "verified": 11244,
+      "correct": 6305,
+      "unresolved": 3158,
+      "accuracy": 0.5607435076485237,
+      "complete_lineups_verified": 11244,
+      "complete_lineups_correct": 6305,
+      "even_predictions": 2456,
+      "first_ten": [
+        {
+          "utc": "2022-07-01T03:26:24+00:00",
+          "series_id": "14287:681610",
+          "teams": [
+            "Team Balut",
+            "wolf"
+          ],
+          "pick": "Team Balut",
+          "confidence": 0.6453423500061035,
+          "winner": "wolf",
+          "hit": 0
+        },
+        {
+          "utc": "2022-07-01T04:01:12+00:00",
+          "series_id": "14247:681615",
+          "teams": [
+            "Team Cloud",
+            "Big brain"
+          ],
+          "pick": "Big brain",
+          "confidence": 0.5237122178077698,
+          "winner": "Big brain",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T04:12:34+00:00",
+          "series_id": "14105:681617",
+          "teams": [
+            "Foxy gaming",
+            "Flawless Goblins"
+          ],
+          "pick": "Foxy gaming",
+          "confidence": 0.5019288063049316,
+          "winner": "Foxy gaming",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T06:03:01+00:00",
+          "series_id": "14311:681627",
+          "teams": [
+            "Kylin Esports Club",
+            "Xerxia"
+          ],
+          "pick": "Xerxia",
+          "confidence": 0.5951703190803528,
+          "winner": "Xerxia",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T06:58:52+00:00",
+          "series_id": "14248:681631",
+          "teams": [
+            "Vici Gaming",
+            "Team Disillusion"
+          ],
+          "pick": "Team Disillusion",
+          "confidence": 0.5326282382011414,
+          "winner": "Vici Gaming",
+          "hit": 0
+        },
+        {
+          "utc": "2022-07-01T07:07:57+00:00",
+          "series_id": "14105:681635",
+          "teams": [
+            "Mad Monkeys",
+            "Swift Knights"
+          ],
+          "pick": "Swift Knights",
+          "confidence": 0.5506008863449097,
+          "winner": "Swift Knights",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T07:28:08+00:00",
+          "series_id": "14200:681636",
+          "teams": [
+            "Celestials",
+            "RAKUZAN"
+          ],
+          "pick": "Celestials",
+          "confidence": 0.6275816559791565,
+          "winner": "RAKUZAN",
+          "hit": 0
+        },
+        {
+          "utc": "2022-07-01T08:18:39+00:00",
+          "series_id": "14287:681640",
+          "teams": [
+            "Summit Gaming",
+            "Team Saiyan"
+          ],
+          "pick": "Team Saiyan",
+          "confidence": 0.6276298761367798,
+          "winner": "Summit Gaming",
+          "hit": 0
+        },
+        {
+          "utc": "2022-07-01T08:48:23+00:00",
+          "series_id": "14105:681642",
+          "teams": [
+            "Wiser Warriors",
+            "Sworn Die"
+          ],
+          "pick": "Sworn Die",
+          "confidence": 0.5143742561340332,
+          "winner": "Sworn Die",
+          "hit": 1
+        },
+        {
+          "utc": "2022-07-01T09:20:59+00:00",
+          "series_id": "14200:681646",
+          "teams": [
+            "Team Sphinx",
+            "NINFAW"
+          ],
+          "pick": "Team Sphinx",
+          "confidence": 0.7857176065444946,
+          "winner": "Team Sphinx",
+          "hit": 1
+        }
+      ]
+    }
+  },
+  "bankroll": {
+    "initial": 2000.0,
+    "final": 108980.0,
+    "profit": 106980.0,
+    "bets": 17928,
+    "winning_bets": 9596,
+    "void": 2315,
+    "stake": 50.0,
+    "flat_price": 1.85,
+    "price_mode": "hypothetical_fixed",
+    "losses": 6017
+  }
+}

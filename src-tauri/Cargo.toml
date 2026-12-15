@@ -1,6 +1,6 @@
 [package]
 name = "esports-arena"
-version = "0.1.15"
+version = "0.1.16"
 description = "Esports Arena — Human vs AI"
 edition = "2021"
 rust-version = "1.85"

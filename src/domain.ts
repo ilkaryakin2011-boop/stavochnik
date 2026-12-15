@@ -64,7 +64,9 @@ export type Analysis = z.infer<typeof analysisSchema>;
 const humanPick = z.object({ team: id, date });
 export const manualVersion = 'chatgpt-manual-1';
 const manualDraft = z.object({ snapshot: matchSchema, human: humanPick, prompt: z.string().max(14000) });
+const rosterSide = z.object({team:short, players:z.array(short).max(5), source:short, teamKnown:z.boolean(), playersKnown:z.number().int().min(0).max(5)});
 const predictionSchema = z.object({
+  roster: z.object({left:z.number().min(0).max(100),sides:z.tuple([rosterSide,rosterSide])}).optional(),
   model: short, version: short, date, snapshot: matchSchema, analysis: analysisSchema,
   human: humanPick.optional(), prompt: z.string().max(14000).optional()
 });

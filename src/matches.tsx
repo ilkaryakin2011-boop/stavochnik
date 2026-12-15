@@ -1,3 +1,7 @@
+import {rosterForecast, percentage, type LineupEdits} from './roster-forecast';
+import {rosterVersion, seasonAccuracy} from './roster-net';
+import {prepare, scout} from './scouting';
+import {rosterComment} from './feed';
 import {ScoutingPanel} from './scouting-panel';
 import {scheduleStatus,tierLabel,aiSeriesPick} from './match-display';
 import {forecast,analysisContext,reserveCodex,codexAnswer,apiAnswer} from './feed';
@@ -40,9 +44,11 @@ export function AnalysisDetail({ prediction, settings, showSnapshot = false }: {
   const { analysis, snapshot } = prediction;
   return <div className="analysis-detail">
     <div className="analysis-meta"><Sparkles size={16}/> <strong>{prediction.model}</strong><span>{displayDate(prediction.date, settings)}</span></div>
-    <div className="probability-label"><span>{snapshot.teams[0].name} <strong>{analysis.left}%</strong></span><span>{snapshot.teams[1].name} <strong>{analysis.right}%</strong></span></div>
+    <div className="probability-label"><span>{snapshot.teams[0].name} <strong>{prediction.roster ? percentage(prediction.roster.left) : analysis.left+"%"}</strong></span><span>{snapshot.teams[1].name} <strong>{prediction.roster ? percentage(100-prediction.roster.left) : analysis.right+"%"}</strong></span></div>
     <div className="probability-track"><span style={{ width: analysis.left + '%' }}/></div>
     <p>{analysis.reason}</p>
+    {prediction.roster && <div className="muted"><div>Точность за 2022/23 · {seasonAccuracy[snapshot.game]}</div>
+      {prediction.roster.sides.map((s,i)=><div key={i}>{s.team} · {s.source} · {s.players.join(', ') || 'состав не указан'} · распознано {s.playersKnown}/5</div>)}</div>}
     <div className="analysis-notes"><div><strong>Факторы неопределённости</strong><ul>{analysis.uncertainty.map((x, i) => <li key={i}>{x}</li>)}</ul></div><div><strong>Недостающие данные</strong><ul>{analysis.missing.map((x, i) => <li key={i}>{x}</li>)}</ul></div></div>
     <div className="muted">Оценка модели · {snapshot.source} · инструкция {prediction.version}</div>
     {showSnapshot && <details><summary>Предматчевый снимок</summary><pre>{JSON.stringify(snapshot, null, 2)}</pre></details>}
@@ -64,29 +70,53 @@ function MatchDetail({ match, ...props }: ViewProps & { match: Match }) {
   const permitted = canPredict(match);
   const archive = p && canPredict(match) && match.starts !== p.snapshot.starts;
   const market = settings.hideOdds ? [] : match.odds;
-  async function generate(codex=false) {
+  const [edits, setEdits] = useState<LineupEdits>([undefined, undefined]);
+  const clubRosters = scout(profile, match);
+  async function generate(mode:'api'|'codex'|'roster'|'roster-api'='api') {
+    const codex = mode === 'codex';
+    const local = mode === 'roster' || mode === 'roster-api';
     if (!permitted || p || pending || settings.disableAI || requests.has(match.id)) return;
-    if (!demo && (!native || (!codex&&(!settings.apiEnabled||!settings.model)))) { setError('Подключите OpenAI и выберите модель в настройках.'); return; }
+    if (mode !== 'roster' && !demo && (!native || (!codex&&(!settings.apiEnabled||!settings.model)))) { setError('Подключите OpenAI и выберите модель в настройках.'); return; }
     requests.add(match.id); setBusy(true); setError('');
     try {
-      const model = demo ? 'Демонстрационный сценарий' : codex?'Codex · ChatGPT':settings.model;
-      const context=demo?null:await analysisContext(match);
-      if(!canPredict(match))throw Error('Матч уже начался');
-      if(codex)await reserveCodex("series_"+match.id);
-      const series=demo?null:codex?await codexAnswer(context):await apiAnswer(model,context);
-      const recent=context?.scouting.map(x=>x.recent)??[];
-      if(series?.left===50)throw Error('Равные шансы. '+series.reason);
-      const result = series?{left:series.left,right:100-series.left,pick:series.left>50?'left':'right',reason:series.reason,uncertainty:['Оценка до начала серии'],missing:recent.flatMap((rows,i)=>rows.length?[]:['Нет истории команды '+match.teams[i].name])}:demoAnalysis(Number(match.id.split('-').at(-1)));
-      const analysis = analysisSchema.parse(result);
+      let roster: Prediction['roster'];
+      let model: string, analysis: Prediction['analysis'];
+      let feedback = 'Прогноз AI зафиксирован';
+      if (local) {
+        const source = native && !demo ? await prepare(match) : profile;
+        const computed = await rosterForecast(match, source, edits);
+        roster = computed.roster;
+        analysis = computed.analysis;
+        model = 'RosterNet';
+        if (mode === 'roster-api') {
+          try {
+            const comment = await rosterComment(settings.model, computed.context);
+            analysis.reason += ' · Комментарий OpenAI: ' + comment;
+            model += ' + ' + settings.model;
+          } catch (err) {
+            feedback = 'Сохранён прогноз RosterNet. Комментарий OpenAI недоступен: ' + String(err);
+          }
+        }
+      } else {
+        model = demo ? 'Демонстрационный сценарий' : codex?'Codex · ChatGPT':settings.model;
+        const context=demo?null:await analysisContext(match);
+        if(!canPredict(match))throw Error('Матч уже начался');
+        if(codex)await reserveCodex("series_"+match.id);
+        const series=demo?null:codex?await codexAnswer(context):await apiAnswer(model,context);
+        const recent=context?.scouting.map(x=>x.recent)??[];
+        if(series?.left===50)throw Error('Равные шансы. '+series.reason);
+        const result = series?{left:series.left,right:100-series.left,pick:series.left>50?'left':'right',reason:series.reason,uncertainty:['Оценка до начала серии'],missing:recent.flatMap((rows,i)=>rows.length?[]:['Нет истории команды '+match.teams[i].name])}:demoAnalysis(Number(match.id.split('-').at(-1)));
+        analysis = analysisSchema.parse(result);
+      }
       await update(root => {
         const profile = root.profiles[demo ? 'demo' : 'real'];
         const current = profile.matches.find(x => x.id === match.id);
         const date = now();
-        if (root.settings.disableAI || !current || !canPredict(current, date) || !sameFixture(current, match) || profile.predictions[match.id] || profile.manualDrafts[match.id]) throw Error('Матч начался, перенесён или прогноз уже зафиксирован');
-        profile.predictions[match.id] = { analysis, model, date, snapshot: { ...match, odds: [] }, version: demo ? 'demo-1' : 'arena-v1' };
+        if (root.mode !== (demo ? 'demo' : 'real') || root.settings.disableAI || !current || !canPredict(current, date) || !sameFixture(current, match) || profile.predictions[match.id] || profile.manualDrafts[match.id]) throw Error('Матч начался, перенесён или прогноз уже зафиксирован');
+        profile.predictions[match.id] = { analysis, roster, model, date, snapshot: { ...match, odds: [] }, version: local ? rosterVersion : demo ? 'demo-1' : 'arena-v1' };
         profile.audit.push({ id: uid(), date, action: 'Независимый прогноз AI зафиксирован' });
       });
-      notify('Прогноз AI зафиксирован');
+      notify(feedback);
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { requests.delete(match.id); setBusy(false); }
   }
@@ -129,8 +159,21 @@ function MatchDetail({ match, ...props }: ViewProps & { match: Match }) {
       {market.length ? market.map(row => <div key={row.provider + row.market}><strong>{row.left.toFixed(2)} / {row.right.toFixed(2)}</strong> · {row.market} · {row.provider} · {row.observed?'событие обновлено ':''}{displayDate(row.date, settings)} {row.observed&&' · получено '+displayDate(row.observed,settings)} · {Date.now() - Date.parse(row.date) > 3600000 ? 'Устарели' : 'Снимок'} {row.url ? <Source url={row.url} text="Источник"/> : '· Ссылка недоступна'}</div>) : <p className="muted">Bovada · нет подтверждённой открытой линии для этой пары и времени начала.</p>}
     </section>}
     <section className="ai-detail"><div className="panel-head"><h3><Sparkles size={17}/> Анализ AI</h3>{settings.compareHuman&&p?.human && <span className="status-pill">Оба прогноза зафиксированы</span>}</div>
+      {permitted && !p && !pending && !settings.disableAI && <div>
+        <details><summary>Стартовые составы для RosterNet</summary>
+          <p className="muted">До пяти ников через запятую. Для Dota 2 также подходят числовые Steam account ID. Если в заявке больше пяти игроков, выберите стартовую пятёрку.</p>
+          {match.teams.map((team,i)=><label key={team.id}>{team.name}
+            <input aria-label={'Состав '+team.name} maxLength={600} value={edits[i] ?? (clubRosters[i].roster.length<=5 ? clubRosters[i].roster.join(', ') : '')}
+              onChange={e=>{const next:LineupEdits=[...edits]; next[i]=e.target.value; setEdits(next);}}/>
+            {clubRosters[i].roster.length>5&&<small>{clubRosters[i].roster.join(', ')}</small>}
+          </label>)}
+        </details>
+        <div className="forecast-actions"><button className="secondary" disabled={busy} onClick={()=>void generate('roster')}>Прогноз RosterNet</button>
+          {!demo&&native&&settings.apiEnabled&&settings.model&&<button className="secondary" disabled={busy} onClick={()=>void generate('roster-api')}>RosterNet + OpenAI</button>}
+        </div>
+      </div>}
       {!demo&&native&&permitted&&!p&&!pending&&!settings.disableAI&&<div className="forecast-actions">
-        <button className="primary" disabled={busy} onClick={()=>void generate(true)}><Sparkles size={15}/>{busy?'Идёт анализ…':'Прогноз серии через Codex'}</button>
+        <button className="primary" disabled={busy} onClick={()=>void generate('codex')}><Sparkles size={15}/>{busy?'Идёт анализ…':'Прогноз серии через Codex'}</button>
         <small className="muted">Через вход ChatGPT · 1 запрос{settings.compareHuman?' · результат откроется после вашего выбора':''}</small>
       </div>}
       {!settings.compareHuman ? p ? <AnalysisDetail prediction={p} settings={settings}/> : <>
