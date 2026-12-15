@@ -6,9 +6,17 @@ async fn fetch(client:&Client,id:u64)->Result<Value>{
     let base=format!("https://api.pandascore.co/teams/{id}");
     let rows=api(client,Method::GET,&format!("{base}/matches?filter[status]=finished&sort=-begin_at&per_page=30"),&key,None).await?;
     let team=api(client,Method::GET,&base,&key,None).await.ok();
-    let roster:Vec<_>=team.as_ref().filter(|t|t["id"]==id).and_then(|t|t["players"].as_array())
-        .into_iter().flatten().filter(|p|p["active"]!=false).filter_map(|p|p["name"].as_str()).take(12).collect();
-    Ok(json!({"rows":rows,"roster":roster}))
+    let members:Vec<_>=team.as_ref().filter(|t|t["id"]==id).and_then(|t|t["players"].as_array())
+        .into_iter().flatten().filter(|p|p["active"]!=false).filter_map(|p|{
+            let name=p["name"].as_str()?;
+            let mut player=json!({"name":name});
+            if let Some(pid)=p["id"].as_u64().filter(|v|*v>0) {
+                player["pandaId"]=json!(pid.to_string());
+            }
+            Some(player)
+        }).take(12).collect();
+    let roster:Vec<_>=members.iter().map(|p|&p["name"]).collect();
+    Ok(json!({"rows":rows,"roster":roster,"members":members}))
 }
 #[tauri::command]
 pub async fn team_history(state:State<'_,AppState>,id:u64)->Result<Value>{

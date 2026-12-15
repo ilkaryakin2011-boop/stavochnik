@@ -1,7 +1,8 @@
 import {CodexSettings} from './codex-settings';
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Database, Download, KeyRound, Monitor, ShieldCheck, SlidersHorizontal, Sparkles, Upload } from 'lucide-react';
-import { currencies, games, parseMoney, asInput, type Currency, type Game, type Root, type Settings } from './domain';
+import { currencies, displayDate, games, parseMoney, asInput, type Currency, type Game, type Root, type Settings } from './domain';
+import { useLiveStatus } from './roster-live';
 import { seedDemo } from './demo';
 import { backup, readBackup } from './records';
 import { credential, listModels, loadRemoteMatches, native, providerStatus, update, type Provider } from './storage';
@@ -12,6 +13,24 @@ import { PhoneSettings } from './phone-settings';
 const zones = ['Europe/Moscow','Europe/Kaliningrad','Europe/London','Europe/Berlin','UTC','Asia/Dubai','Asia/Yekaterinburg','Asia/Novosibirsk','Asia/Vladivostok','America/New_York','America/Los_Angeles'];
 const supportedZones = [...new Set([...zones, ...Intl.supportedValuesOf('timeZone')])];
 type Props = { data: Root; notify: (text: string) => void; navigate: (target: 'matches' | 'finance') => void; changed: () => void };
+function RosterSettings({data,change}:{data:Root;change:(s:Partial<Settings>)=>void}) {
+  const status=useLiveStatus(),s=data.settings;
+  const enabled=s.rosterLearning!==false;
+  return <section className="settings-ai" aria-label="RosterNet Live">
+    <h3>RosterNet Live</h3>
+    <label className="check"><input type="checkbox" checked={enabled} disabled={s.disableAI}
+      onChange={e=>change({rosterLearning:e.target.checked})}/>Обучать на новых результатах PandaScore</label>
+    <p>В личном профиле сеть обновляется на этом компьютере, пока открыто приложение. Используются завершённые серии за 90 дней. Запросы к OpenAI не нужны.</p>
+    {data.mode==='demo' ? <p>В деморежиме обучение приостановлено.</p> :
+     s.disableAI || !enabled ? <p>Автообучение приостановлено.</p> : games.map(game=>{
+       const info=status[game];
+       return <p key={game}><strong>{game}</strong> · {!info?'Подготовка…':info==='error'?'Не удалось обновить модель':
+         !info.latest?'Нет подходящих результатов. Проверьте подключение PandaScore.':
+         'Серий в обучении: '+info.series+', из них с двумя пятёрками: '+info.withSquads+'. Последний результат: '+displayDate(info.latest,s)}</p>;
+     })}
+    <small className="muted">Состав клуба может отличаться от стартового. Зафиксированные прогнозы не меняются.</small>
+  </section>;
+}
 function SecretField({ provider, label, notify, changed }: { provider: Provider; label: string; notify: Props['notify']; changed: () => void }) {
   const key = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -116,7 +135,7 @@ export default function Preferences({ data, notify, navigate, changed }: Props) 
             <label className="full">ID турниров тира 1 · по одному в строке<textarea name="tiers" maxLength={5000} rows={3} defaultValue={settings.tierList}/></label>
             <div className="full dialog-actions"><button className="primary">Сохранить</button></div>
           </form></>}
-        {tab === 'ai' && <><h2>Искусственный интеллект</h2><CodexSettings settings={settings} profile={data.profiles[data.mode]} change={value=>void patch(value)}/><h3>Серии и карты · OpenAI API</h3><p className="muted">По умолчанию используется Codex через подписку ChatGPT. Платный API запускается только отдельной кнопкой в матче. Автоматический анализ карт остаётся на подписке.</p>
+        {tab === 'ai' && <><h2>Искусственный интеллект</h2><RosterSettings data={data} change={value=>void patch(value)}/><CodexSettings settings={settings} profile={data.profiles[data.mode]} change={value=>void patch(value)}/><h3>Серии и карты · OpenAI API</h3><p className="muted">По умолчанию используется Codex через подписку ChatGPT. Платный API запускается только отдельной кнопкой в матче. Автоматический анализ карт остаётся на подписке.</p>
           <SecretField provider="openai" label="OpenAI API" notify={notify} changed={changed}/>
           <div className="settings-buttons"><button className="secondary" disabled={!native || testing} onClick={() => void test('openai')}>{testing ? 'Проверяем…' : 'Проверить и загрузить модели'}</button></div>
           <form className="form-grid section-divider" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void patch({ apiEnabled:f.get('apiEnabled')==='on', model: String(f.get('model') ?? ''), aiLimit: Number(f.get('limit')), disableAI: f.get('disabled') === 'on' }); }}>
@@ -147,7 +166,7 @@ export default function Preferences({ data, notify, navigate, changed }: Props) 
           }); notify('Кэш без истории очищен'); } catch (error) { notify(String(error)); } }}>Очистить кэш матчей</button>
           <PhoneSettings notify={notify}/>
         </>}
-        {tab === 'about' && <><div className="about-logo"><Logo/><div><h2>Esports Arena</h2><p>Human vs AI · v0.1.8</p></div></div><div className="simple-list"><p>React · TypeScript · Tauri 2 · Rust · SQLite</p><p>{native ? 'Нативное окно Windows' : 'Локальный предпросмотр React'}</p><p>Приложение хранит учёт в локальном профиле.</p></div></>}
+        {tab === 'about' && <><div className="about-logo"><Logo/><div><h2>Esports Arena</h2><p>Human vs AI · v0.1.17</p></div></div><div className="simple-list"><p>React · TypeScript · Tauri 2 · Rust · SQLite</p><p>{native ? 'Нативное окно Windows' : 'Локальный предпросмотр React'}</p><p>Приложение хранит учёт в локальном профиле.</p></div></>}
       </section>
     </div>
     {backupAction && <Modal title={backupAction === 'save' ? 'Зашифровать резервную копию' : 'Открыть зашифрованную копию'} onClose={() => { if (!backupBusy) setBackupAction(undefined); }}>

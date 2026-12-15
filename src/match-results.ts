@@ -55,6 +55,7 @@ export function mergeMatchUpdate(previous: Match | undefined, fetched: Match): M
   const same = previous.starts===fetched.starts || fetched.status!=='upcoming';
   const lines=previous.odds.filter(o=>o.provider==='Bovada').map(o=>indices[0]===1?{...o,left:o.right,right:o.left}:o);
   const preserved = { ...fetched, ...(same&&!indices.includes(-1)?{
+    squads:previous.game===fetched.game?previous.squads?.filter(s=>Date.parse(s.seen)<Date.parse(fetched.starts)):undefined,
     odds:lines.length?lines:fetched.odds, veto:previous.veto,dustUrl:previous.dustUrl,
     drafts:indices[0]===1?previous.drafts?.map(d=>({...d,heroes:[d.heroes[1],d.heroes[0]] as [string[],string[]]})):previous.drafts,
     mapResults:previous.mapResults?.map(r=>indices[0]===1&&r.score?{...r,score:[r.score[1],r.score[0]] as [number,number]}:r), reports:previous.reports}:{}), maps:previous.maps, chatPicks: previous.chatPicks, openingLine: previous.openingLine };

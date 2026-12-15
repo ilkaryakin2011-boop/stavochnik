@@ -33,12 +33,16 @@ export const operationSchema = z.object({
 export type Account = z.infer<typeof accountSchema>;
 export type Operation = z.infer<typeof operationSchema>;
 const team = z.object({ id, name: short, logo: httpUrl.optional() });
+const clubPlayer = z.object({name:short, pandaId:id.optional()});
+export type ClubPlayer = z.infer<typeof clubPlayer>;
+const pregameSquad = z.object({team:id, fetched:date, seen:date, players:z.array(clubPlayer).length(5)});
 export const odds = z.object({ provider: short, left: z.number().min(1), right: z.number().min(1), market: short, date, observed:date.optional(), url: httpUrl.optional() });
 export const openingLineSchema = z.object({
   provider: short.min(1), url: httpUrl, date, draftStarts: date.optional(),
   prices: z.record(id, z.number().int().min(10001).max(10_000_000))
 });
 export const matchSchema = z.object({
+  squads: z.array(pregameSquad).max(2).optional(), forfeit: z.boolean().optional(),
   id, game: z.enum(games), tournament: short, stage: short, tier: short, format: z.number().int().min(1).max(9),
   starts: date, ended:date.optional(), updated: date, status: z.enum(['upcoming', 'live', 'finished', 'cancelled', 'postponed']),
   teams: z.tuple([team, team]), score: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
@@ -66,13 +70,17 @@ export const manualVersion = 'chatgpt-manual-1';
 const manualDraft = z.object({ snapshot: matchSchema, human: humanPick, prompt: z.string().max(14000) });
 const rosterSide = z.object({team:short, players:z.array(short).max(5), source:short, teamKnown:z.boolean(), playersKnown:z.number().int().min(0).max(5)});
 const predictionSchema = z.object({
-  roster: z.object({left:z.number().min(0).max(100),sides:z.tuple([rosterSide,rosterSide])}).optional(),
+  roster: z.object({left:z.number().min(0).max(100),sides:z.tuple([rosterSide,rosterSide]),
+    live:z.object({baseLeft:z.number().min(0).max(100),series:z.number().int().positive(),
+      latest:date,teamSeries:z.tuple([z.number().int().nonnegative(),z.number().int().nonnegative()])}).optional()
+  }).optional(),
   model: short, version: short, date, snapshot: matchSchema, analysis: analysisSchema,
   human: humanPick.optional(), prompt: z.string().max(14000).optional()
 });
 export type Prediction = z.infer<typeof predictionSchema>;
 const timeZone = short.refine(value => { try { new Intl.DateTimeFormat('ru', { timeZone: value }); return true; } catch { return false; } });
 export const settingsSchema = z.object({
+  rosterLearning: z.boolean().optional(),
   currency: z.enum(currencies), timezone: timeZone, clock24: z.boolean(), collapsed: z.boolean(), compact: z.boolean(),
   launchMotion:z.boolean().default(true), compareHuman:z.boolean().default(true),
   apiEnabled:z.boolean().optional(),
@@ -92,7 +100,7 @@ export const profileSchema = z.object({
   audit: z.array(z.object({ id, date, action: short, before: operationSchema.optional(), after: operationSchema.optional() })).max(25000),
   notices: z.array(z.object({ id, title: short, text: z.string().max(600), date })).max(80),
   scouting:z.record(id,z.object({
-    fetched:date,roster:z.array(short).max(12),
+    fetched:date,roster:z.array(short).max(12),members:z.array(clubPlayer).max(12).optional(),
     rows:z.array(z.object({id,starts:date,end:date,games:z.array(z.object({won:z.boolean(),seconds:z.number().positive().optional()})).max(9).optional(),opponent:id,against:short,won:z.boolean(),tier:short,score:z.tuple([z.number(),z.number()])})).max(30)
   })).optional(),
   apiUsage:z.array(z.object({date,model:short,input:z.number().int().nonnegative(),output:z.number().int().nonnegative()})).max(2000).optional(),

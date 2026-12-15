@@ -1,6 +1,7 @@
 import {rosterForecast, percentage, type LineupEdits} from './roster-forecast';
-import {rosterVersion, seasonAccuracy} from './roster-net';
-import {prepare, scout} from './scouting';
+import {seasonAccuracy} from './roster-net';
+import {prepare} from './scouting';
+import {currentClubs} from './roster-samples';
 import {rosterComment} from './feed';
 import {ScoutingPanel} from './scouting-panel';
 import {scheduleStatus,tierLabel,aiSeriesPick} from './match-display';
@@ -47,7 +48,10 @@ export function AnalysisDetail({ prediction, settings, showSnapshot = false }: {
     <div className="probability-label"><span>{snapshot.teams[0].name} <strong>{prediction.roster ? percentage(prediction.roster.left) : analysis.left+"%"}</strong></span><span>{snapshot.teams[1].name} <strong>{prediction.roster ? percentage(100-prediction.roster.left) : analysis.right+"%"}</strong></span></div>
     <div className="probability-track"><span style={{ width: analysis.left + '%' }}/></div>
     <p>{analysis.reason}</p>
-    {prediction.roster && <div className="muted"><div>Точность за 2022/23 · {seasonAccuracy[snapshot.game]}</div>
+    {prediction.roster && <div className="muted">{prediction.roster.live ? <>
+      <div>Серий в обучении: {prediction.roster.live.series} · последний результат {displayDate(prediction.roster.live.latest,settings)}</div>
+      <div>Серий по командам: {prediction.roster.live.teamSeries.join(' / ')} · исходная сеть: {percentage(prediction.roster.live.baseLeft)} / {percentage(100-prediction.roster.live.baseLeft)}</div>
+    </> : <div>Точность за 2022/23 · {seasonAccuracy[snapshot.game]}</div>}
       {prediction.roster.sides.map((s,i)=><div key={i}>{s.team} · {s.source} · {s.players.join(', ') || 'состав не указан'} · распознано {s.playersKnown}/5</div>)}</div>}
     <div className="analysis-notes"><div><strong>Факторы неопределённости</strong><ul>{analysis.uncertainty.map((x, i) => <li key={i}>{x}</li>)}</ul></div><div><strong>Недостающие данные</strong><ul>{analysis.missing.map((x, i) => <li key={i}>{x}</li>)}</ul></div></div>
     <div className="muted">Оценка модели · {snapshot.source} · инструкция {prediction.version}</div>
@@ -71,7 +75,7 @@ function MatchDetail({ match, ...props }: ViewProps & { match: Match }) {
   const archive = p && canPredict(match) && match.starts !== p.snapshot.starts;
   const market = settings.hideOdds ? [] : match.odds;
   const [edits, setEdits] = useState<LineupEdits>([undefined, undefined]);
-  const clubRosters = scout(profile, match);
+  const clubRosters = currentClubs(profile, match).map(club=>club?.roster??[]);
   async function generate(mode:'api'|'codex'|'roster'|'roster-api'='api') {
     const codex = mode === 'codex';
     const local = mode === 'roster' || mode === 'roster-api';
@@ -80,14 +84,16 @@ function MatchDetail({ match, ...props }: ViewProps & { match: Match }) {
     requests.add(match.id); setBusy(true); setError('');
     try {
       let roster: Prediction['roster'];
+      let version = demo ? 'demo-1' : 'arena-v1';
       let model: string, analysis: Prediction['analysis'];
       let feedback = 'Прогноз AI зафиксирован';
       if (local) {
         const source = native && !demo ? await prepare(match) : profile;
-        const computed = await rosterForecast(match, source, edits);
+        const computed = await rosterForecast(match, source, edits, demo?'demo':settings.rosterLearning===false?'archive':'live');
+        version = computed.version;
         roster = computed.roster;
         analysis = computed.analysis;
-        model = 'RosterNet';
+        model = roster.live ? 'RosterNet Live' : 'RosterNet';
         if (mode === 'roster-api') {
           try {
             const comment = await rosterComment(settings.model, computed.context);
@@ -113,7 +119,7 @@ function MatchDetail({ match, ...props }: ViewProps & { match: Match }) {
         const current = profile.matches.find(x => x.id === match.id);
         const date = now();
         if (root.mode !== (demo ? 'demo' : 'real') || root.settings.disableAI || !current || !canPredict(current, date) || !sameFixture(current, match) || profile.predictions[match.id] || profile.manualDrafts[match.id]) throw Error('Матч начался, перенесён или прогноз уже зафиксирован');
-        profile.predictions[match.id] = { analysis, roster, model, date, snapshot: { ...match, odds: [] }, version: local ? rosterVersion : demo ? 'demo-1' : 'arena-v1' };
+        profile.predictions[match.id] = { analysis, roster, model, date, snapshot: { ...match, odds: [] }, version };
         profile.audit.push({ id: uid(), date, action: 'Независимый прогноз AI зафиксирован' });
       });
       notify(feedback);
@@ -162,10 +168,11 @@ function MatchDetail({ match, ...props }: ViewProps & { match: Match }) {
       {permitted && !p && !pending && !settings.disableAI && <div>
         <details><summary>Стартовые составы для RosterNet</summary>
           <p className="muted">До пяти ников через запятую. Для Dota 2 также подходят числовые Steam account ID. Если в заявке больше пяти игроков, выберите стартовую пятёрку.</p>
+          {!demo && <p className="muted">Для прогноза нужно распознать хотя бы 3 из 5 игроков с каждой стороны. {settings.rosterLearning!==false?'Новые игроки учитываются после двух серий с сохранённым составом.':'Автообучение отключено.'}</p>}
           {match.teams.map((team,i)=><label key={team.id}>{team.name}
-            <input aria-label={'Состав '+team.name} maxLength={600} value={edits[i] ?? (clubRosters[i].roster.length<=5 ? clubRosters[i].roster.join(', ') : '')}
+            <input aria-label={'Состав '+team.name} maxLength={600} value={edits[i] ?? (clubRosters[i].length<=5 ? clubRosters[i].join(', ') : '')}
               onChange={e=>{const next:LineupEdits=[...edits]; next[i]=e.target.value; setEdits(next);}}/>
-            {clubRosters[i].roster.length>5&&<small>{clubRosters[i].roster.join(', ')}</small>}
+            {clubRosters[i].length>5&&<small>{clubRosters[i].join(', ')}</small>}
           </label>)}
         </details>
         <div className="forecast-actions"><button className="secondary" disabled={busy} onClick={()=>void generate('roster')}>Прогноз RosterNet</button>

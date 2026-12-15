@@ -4,6 +4,7 @@ import { matchSchema, now, type Match } from './domain';
 const identifier = z.union([z.number(), z.string()]).transform(String);
 const providerTeam = z.object({ id: identifier, name: z.string().max(250), image_url: z.string().nullish() });
 const remoteMatch = z.object({
+  forfeit: z.boolean().nullish(),
   id: identifier, status: z.string(), end_at:z.string().nullish(), begin_at: z.string().nullish(), scheduled_at: z.string().nullish(),
   number_of_games: z.number().nullish(), opponents: z.array(z.object({ opponent: providerTeam })).max(2),
   league: z.object({ name: z.string().max(160), url: z.string().nullish() }),
@@ -33,7 +34,7 @@ export function pandaMatches(groups: { game: string; rows: unknown[] }[], localT
     const candidate = matchSchema.safeParse({
       id: 'panda-' + m.id, game: game === 'csgo' ? 'CS2' : 'Dota 2', tournament: (m.serie?.full_name || m.league.name).slice(0,250),
       stage: m.tournament?.name ?? '', tier, format: m.number_of_games || 3, starts: new Date(starts).toISOString(),
-      status, ended:m.end_at&&Number.isFinite(Date.parse(m.end_at))?new Date(m.end_at).toISOString():undefined, updated: fetchedAt, teams: m.opponents.map(x => ({ id: x.opponent.id, name: x.opponent.name, logo: https(x.opponent.image_url) })),
+      status, forfeit:m.forfeit??undefined, ended:m.end_at&&Number.isFinite(Date.parse(m.end_at))?new Date(m.end_at).toISOString():undefined, updated: fetchedAt, teams: m.opponents.map(x => ({ id: x.opponent.id, name: x.opponent.name, logo: https(x.opponent.image_url) })),
       score: m.opponents.map(x => m.results?.find(row => row.team_id === x.opponent.id)?.score ?? 0),
       winner: m.winner_id ?? undefined, source: m.tournament ? 'PandaScore · турнир ' + m.tournament.id : 'PandaScore',
       url: https(m.league.url), odds: []

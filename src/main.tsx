@@ -1,4 +1,6 @@
 import {useScouting} from './scouting';
+import {captureSquads} from './roster-samples';
+import {useRosterLearning} from './roster-live';
 import '@fontsource-variable/inter';
 import './style.css';
 import { Component, Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -47,7 +49,7 @@ function Splash({ phase, error }: { phase: string; error: string }) {
   return <div className="launch"><Logo/><h1>Esports Arena</h1><p>Human vs AI</p>
     {error ? <><div className="negative" role="alert">Не удалось загрузить локальные данные.</div><button className="secondary" onClick={() => void initialize()}>Повторить запуск</button></> :
       <><div className="loading-track"><span/></div><span className="muted" role="status">{phase}</span></>}
-    <small>0.1.16</small></div>;
+    <small>0.1.17</small></div>;
 }
 function Loading() {
   return <div className="skeleton-screen" aria-label="Загрузка страницы" role="status"><div/><div className="skeleton-row"><i/><i/><i/><i/></div><div className="skeleton-chart"/></div>;
@@ -83,6 +85,7 @@ function App() {
   const keys = useQuery({ queryKey: ['keys'], queryFn: providerStatus, retry: false, enabled: ready });
   const changed = useCallback(() => { void queryClient.invalidateQueries({queryKey: ['keys']}); }, []);
   useScouting(ready&&data.onboarded&&online&&!demo&&!!keys.data?.pandascore);
+  useRosterLearning(data.profiles.real,ready&&data.onboarded&&!demo&&!settings.disableAI&&settings.rosterLearning!==false);
   useFeed(ready && data.onboarded && online && !demo && !!profile.matches.length,notify);
   const matchQuery = useQuery({
     queryKey: ['panda-matches'], queryFn: async () => ({ rows: await loadRemoteMatches(), date: now() }),
@@ -117,6 +120,7 @@ function App() {
       const pinned = (match: typeof merged[number]) => current.predictions[match.id] || current.manualDrafts[match.id] || match.reports || match.maps || match.resultEntry || match.chatPicks || match.openingLine;
       const keep = merged.filter(pinned);
       current.matches = [...keep, ...merged.filter(x => !pinned(x)).slice(0, Math.max(0, 6000 - keep.length))];
+      if (root.mode==='real' && !root.settings.disableAI && root.settings.rosterLearning!==false) captureSquads(current,now());
       current.notices = current.notices.slice(0,80);
       current.refreshed = result.date;
     }).catch(error => notify(String(error)));
@@ -182,7 +186,7 @@ function App() {
         <nav className="nav" aria-label="Основная навигация">{nav.filter(([key])=>settings.compareHuman||key!=='duel').map(([key,label,Icon]) => <button key={key} aria-current={page === key ? 'page' : undefined} onClick={() => setPage(key)} aria-label={label} title={label}><Icon size={20} strokeWidth={1.75}/><span>{label}</span></button>)}</nav>
         <div className="disciplines"><h2>Дисциплины</h2>{games.map(game => <label key={game} title={game} className={gameClass(game)}><input type="checkbox" checked={data.enabled.includes(game)} onChange={() => toggleGame(game)}/><GameIcon game={game}/> <span>{game}</span></label>)}</div>
         <div className="sidebar-footer"><div className="status-block"><span className={'connection-dot' + (!online ? ' offline' : '')}/><div><strong>{demo ? 'Локальные данные' : !online ? 'Офлайн' : matchQuery.error ? 'Ошибка источника' : keys.data?.pandascore ? 'PandaScore' : 'Источник не подключён'}</strong><small>{profile.refreshed ? 'Обновлено ' + displayDate(profile.refreshed, settings) : demo ? 'Демонстрационный профиль' : 'Финансы доступны офлайн'}</small></div></div>
-          <div className="footer-line"><span>v0.1.16</span><div className="inline"><IconButton icon={RefreshCw} label="Обновить данные" className={refreshing ? 'spinning' : ''} disabled={refreshing} onClick={refresh}/><IconButton icon={settings.collapsed ? PanelLeftOpen : PanelLeftClose} label={settings.collapsed ? 'Развернуть меню' : 'Свернуть меню'} onClick={() => void update(root => { root.settings.collapsed = !root.settings.collapsed; }).catch(error => notify(String(error)))}/></div></div></div>
+          <div className="footer-line"><span>v0.1.17</span><div className="inline"><IconButton icon={RefreshCw} label="Обновить данные" className={refreshing ? 'spinning' : ''} disabled={refreshing} onClick={refresh}/><IconButton icon={settings.collapsed ? PanelLeftOpen : PanelLeftClose} label={settings.collapsed ? 'Развернуть меню' : 'Свернуть меню'} onClick={() => void update(root => { root.settings.collapsed = !root.settings.collapsed; }).catch(error => notify(String(error)))}/></div></div></div>
       </aside>
       <div className="workspace">
         <header className="utility" data-tauri-drag-region>

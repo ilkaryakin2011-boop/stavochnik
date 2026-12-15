@@ -4,16 +4,22 @@ import {z} from 'zod';
 import {now,type Match,type Profile} from './domain';
 import {native,update,useStore} from './storage';
 import {pandaMatches} from './providers';
+import {captureSquads} from './roster-samples';
 
 type Archive=NonNullable<Profile['scouting']>[string];
 const key=(m:Match,i:number)=>m.game+'_'+m.teams[i].id;
 const hour=3600000;
-const recent=(m:Match,p:Profile,i:number)=>Date.now()-Date.parse(p.scouting?.[key(m,i)]?.fetched??'')<8*hour;
+const recent=(m:Match,p:Profile,i:number)=>{
+ const at=Date.now(),age=at-Date.parse(p.scouting?.[key(m,i)]?.fetched??'');
+ const near=m.status==='upcoming'&&Date.parse(m.starts)>at&&Date.parse(m.starts)-at<2*hour;
+ return age>=0&&age<(near?hour/2:8*hour);
+};
 const pending=new Map<string,Promise<void>>();
 const retry=new Map<string,number>();
-const payload=z.object({rows:z.array(z.unknown()).max(30),roster:z.array(z.string().max(100)).max(12)});
+const payload=z.object({rows:z.array(z.unknown()).max(30),roster:z.array(z.string().max(100)).max(12),
+ members:z.array(z.object({name:z.string().max(100),pandaId:z.string().regex(/^[1-9]\d{0,19}$/).optional()})).max(12).optional()});
 export function parseHistory(m:Match,i:number,data:unknown,fetched=now()):Archive{
- const {rows,roster}=payload.parse(data);
+ const {rows,roster,members}=payload.parse(data);
  const team=m.teams[i].id, game=m.game==='CS2'?'csgo':'dota2';
  const valid=rows.filter((r):r is {id:number,end_at:string}=>{
   const v=r as {videogame?:{slug:string},end_at:string,forfeit?:boolean};
@@ -30,7 +36,7 @@ export function parseHistory(m:Match,i:number,data:unknown,fetched=now()):Archiv
   const played=(games.get(x.id)??[]).filter(g=>x.teams.some(t=>t.id===String(g.winner.id))).map(g=>({won:String(g.winner.id)===team,seconds:g.length&&g.length>0?g.length:undefined}));
   records.push({id:x.id,games:played,starts:x.starts,end,opponent:x.teams[1-n].id,against:x.teams[1-n].name,won:x.winner===team,tier:x.tier,score:[x.score[n],x.score[1-n]]});
  }
- return {fetched,rows:records,roster};
+ return {fetched,rows:records,roster,members};
 }
 async function load(m:Match,i:number){
  const k=key(m,i),id=Number(m.teams[i].id);
@@ -45,6 +51,7 @@ async function load(m:Match,i:number){
     if(root.mode!=='real')return;
     const cache=p.scouting??={};
     cache[k]=archive;
+    if (!root.settings.disableAI && root.settings.rosterLearning!==false) captureSquads(p,now());
     if(Object.keys(cache).length>300)delete cache[Object.keys(cache).sort((a,b)=>cache[a].fetched.localeCompare(cache[b].fetched))[0]];
    });
   }catch{retry.set(k,Date.now()+hour/2)}
@@ -63,7 +70,7 @@ export function useScouting(enabled:boolean){
    const {profiles:{real:p},mode}=useStore.getState().data;
    if(mode!=='real'||pending.size)return;
    const at=Date.now();
-   const rank=(m:Match)=>Number(m.status==='live')*4+Number(m.tier.startsWith('Tier-1'))*2+Number(p.favorites.includes(m.id));
+   const rank=(m:Match)=>Number(m.status==='upcoming'&&Date.parse(m.starts)-at<2*hour)*8+Number(m.status==='live')*4+Number(m.tier.startsWith('Tier-1'))*2+Number(p.favorites.includes(m.id));
    const list=p.matches.filter(m=>m.id.startsWith('panda-')&&(m.status==='live'||m.status==='finished'&&m.tier.startsWith('Tier-1')&&Date.parse(m.starts)>at-7*24*hour||m.status==='upcoming'&&Date.parse(m.starts)>at&&Date.parse(m.starts)<at+48*hour))
      .sort((a,b)=>rank(b)-rank(a)||(a.status==='finished'&&b.status==='finished'?b.starts.localeCompare(a.starts):a.starts.localeCompare(b.starts)));
    for(const m of list)for(const i of [0,1])if(!recent(m,p,i)&&(retry.get(key(m,i))??0)<=at){void load(m,i);return}
